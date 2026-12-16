@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "required": [
+    "case_id",
+    "status",
+    "ranked_candidates",
+    "summary",
+    "evidence",
+    "sources",
+    "uncertainty"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "partial",
+        "failed",
+        "empty"
+      ]
+    },
+    "ranked_candidates": {
+      "type": "array"
+    },
+    "summary": {
+      "type": "object"
+    },
+    "evidence": {
+      "type": "array"
+    },
+    "sources": {
+      "type": "array"
+    },
+    "uncertainty": {
+      "type": "array"
+    }
+  }
+}

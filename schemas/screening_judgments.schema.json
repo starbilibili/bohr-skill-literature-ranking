@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "batch": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "canonical_id",
+          "decision",
+          "tier",
+          "reason",
+          "scores"
+        ],
+        "properties": {
+          "canonical_id": {
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "include",
+              "maybe",
+              "exclude"
+            ]
+          },
+          "tier": {
+            "enum": [
+              "core_evidence",
+              "method_reference",
+              "needs_human_review",
+              "background_context",
+              "excluded_noise"
+            ]
+          },
+          "relevance": {
+            "enum": [
+              "direct",
+              "indirect",
+              "irrelevant",
+              "uncertain"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              null
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "criteria": {
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "scores": {
+            "type": "object",
+            "required": [
+              "question_alignment",
+              "object_population_match",
+              "method_design_match",
+              "evidence_type_fit",
+              "time_scope_fit",
+              "metadata_completeness"
+            ],
+            "properties": {
+              "question_alignment": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "object_population_match": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "method_design_match": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "evidence_type_fit": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "time_scope_fit": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "metadata_completeness": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "evidence_anchors": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "quote"
+              ],
+              "properties": {
+                "source_id": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "field": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "page": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "conflict_resolution": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "annotator_disagreement": {
+                "type": "string"
+              },
+              "metadata_vs_text_conflict": {
+                "type": "string"
+              },
+              "rubric_conflict": {
+                "type": "string"
+              },
+              "insufficient_evidence": {
+                "type": "string"
+              }
+            }
+          },
+          "review_question": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hard_criteria_passed_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "evidence_strength_rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 5
+          },
+          "traps": {
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "trap_penalty": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 25
+          },
+          "conflict_penalty": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 10
+          },
+          "hard_exclusion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rubric_conflict": {
+            "type": [
+              "boolean",
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/batch"
+    },
+    {
+      "type": "object",
+      "required": [
+        "judgments"
+      ],
+      "properties": {
+        "judgments": {
+          "$ref": "#/$defs/batch"
+        }
+      }
+    }
+  ]
+}

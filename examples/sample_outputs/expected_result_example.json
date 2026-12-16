@@ -1,0 +1,1087 @@
+{
+  "_example_notice": "ILLUSTRATIVE_SYNTHETIC_EXAMPLE_ONLY",
+  "case_id": "synthetic-canopy",
+  "summary": {
+    "raw": 11,
+    "canonical": 9,
+    "merged": 2,
+    "include": 5,
+    "maybe": 1,
+    "exclude": 3
+  },
+  "status": "completed",
+  "ranked_candidates": [
+    {
+      "canonical_id": "R535bd210291dbc84",
+      "metadata": {
+        "id": "P01",
+        "title": "Canopy cooling along pedestrian routes",
+        "author": "Lin, Yan",
+        "year": 2023,
+        "type": "empirical",
+        "abstract": "Paired street sensors measured daytime air temperature under urban trees and in open sun.",
+        "doi": "10.0000/synthetic.p01",
+        "arxiv": "",
+        "pmid": "",
+        "url": "",
+        "path": "",
+        "journal": "",
+        "trial": "",
+        "version": "version_of_record"
+      },
+      "study_cluster_id": "S535bd210291dbc84",
+      "merged_from_ids": [
+        "R535bd210291dbc84",
+        "Re53c4ad3f700c902"
+      ],
+      "missing_fields": [],
+      "text_quality": "ok",
+      "keyword_trap_signals": [
+        "cooling"
+      ],
+      "opinions": [],
+      "metadata_vs_text_conflicts": [],
+      "assessment_mode": "semantic",
+      "decision": "include",
+      "tier": "core_evidence",
+      "confidence": "high",
+      "relevance": "direct",
+      "reason": "街道实测，树下和日照对照，测量高度可核实。",
+      "evidence_anchors": [
+        {
+          "source_id": "R535bd210291dbc84",
+          "path": "search_exports.bib",
+          "entry": "$[1]",
+          "quote": "Paired street sensors measured daytime air temperature under urban trees and in open sun.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        },
+        {
+          "source_id": "R535bd210291dbc84",
+          "path": "papers/P01_primary_match.md",
+          "entry": "$[1]",
+          "quote": "Thermometers were mounted at pedestrian height.",
+          "page": 1,
+          "line": 8,
+          "end_page": 1,
+          "end_line": 8
+        }
+      ],
+      "criteria": [
+        "对象",
+        "测量设计",
+        "证据类型",
+        "年份"
+      ],
+      "hard_exclusion": "",
+      "review_question": "",
+      "conflicts": [],
+      "conflict_resolution": {},
+      "traps": [],
+      "scores": {
+        "question_alignment": 1,
+        "object_population_match": 1,
+        "method_design_match": 1,
+        "evidence_type_fit": 1,
+        "time_scope_fit": 1,
+        "metadata_completeness": 1
+      },
+      "hard_criteria_passed_count": 5,
+      "evidence_strength_rank": 4,
+      "trap_penalty": 0,
+      "conflict_penalty": 0,
+      "sources": [
+        {
+          "source_id": "R535bd210291dbc84",
+          "path": "search_exports.bib",
+          "entry": "$[1]",
+          "input_id": "P01",
+          "attachments": [
+            {
+              "path": "papers/P01_primary_match.md",
+              "quality": "ok",
+              "reader": "text"
+            }
+          ]
+        },
+        {
+          "source_id": "Re53c4ad3f700c902",
+          "path": "search_exports.bib",
+          "entry": "$[10]",
+          "input_id": "P01b",
+          "attachments": [
+            {
+              "path": "papers/P01_primary_match.md",
+              "quality": "ok",
+              "reader": "text"
+            }
+          ]
+        }
+      ],
+      "composite_score": 100,
+      "stratum_rank": 1,
+      "rank": 1
+    },
+    {
+      "canonical_id": "Raec6f5db154a4e35",
+      "metadata": {
+        "id": "P04",
+        "title": "Shade on city sidewalks",
+        "author": "Singh, Dee",
+        "year": 2024,
+        "type": "article",
+        "abstract": "We monitored midday air temperature on paired city sidewalks with and without mature trees.",
+        "doi": "10.0000/synthetic.p04",
+        "arxiv": "",
+        "pmid": "",
+        "url": "",
+        "path": "",
+        "journal": "",
+        "trial": "",
+        "version": "version_of_record"
+      },
+      "study_cluster_id": "S63554dee24f08ef8",
+      "merged_from_ids": [
+        "Raec6f5db154a4e35",
+        "R63554dee24f08ef8"
+      ],
+      "missing_fields": [],
+      "text_quality": "ok",
+      "keyword_trap_signals": [],
+      "opinions": [],
+      "metadata_vs_text_conflicts": [],
+      "assessment_mode": "semantic",
+      "decision": "include",
+      "tier": "core_evidence",
+      "confidence": "high",
+      "relevance": "direct",
+      "reason": "正午街道配对实测，有树与无树对照。",
+      "evidence_anchors": [
+        {
+          "source_id": "Raec6f5db154a4e35",
+          "path": "search_exports.bib",
+          "entry": "$[4]",
+          "quote": "We monitored midday air temperature on paired city sidewalks with and without mature trees.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "criteria": [
+        "对象",
+        "测量设计",
+        "证据类型",
+        "年份"
+      ],
+      "hard_exclusion": "",
+      "review_question": "",
+      "conflicts": [],
+      "conflict_resolution": {},
+      "traps": [],
+      "scores": {
+        "question_alignment": 1,
+        "object_population_match": 1,
+        "method_design_match": 1,
+        "evidence_type_fit": 0.9,
+        "time_scope_fit": 1,
+        "metadata_completeness": 1
+      },
+      "hard_criteria_passed_count": 4,
+      "evidence_strength_rank": 4,
+      "trap_penalty": 0,
+      "conflict_penalty": 0,
+      "sources": [
+        {
+          "source_id": "Raec6f5db154a4e35",
+          "path": "search_exports.bib",
+          "entry": "$[4]",
+          "input_id": "P04",
+          "attachments": []
+        },
+        {
+          "source_id": "R63554dee24f08ef8",
+          "path": "search_exports.bib",
+          "entry": "$[11]",
+          "input_id": "P04p",
+          "attachments": []
+        }
+      ],
+      "composite_score": 98.5,
+      "stratum_rank": 1,
+      "rank": 2
+    },
+    {
+      "canonical_id": "R19fd7aad3e64cee4",
+      "metadata": {
+        "id": "P09",
+        "title": "Thermal transects across avenues",
+        "author": "Rao, Uma",
+        "year": 2020,
+        "type": "article",
+        "abstract": "We compared daytime air readings beneath street trees with unshaded urban control sites.",
+        "doi": "10.0000/synthetic.p09",
+        "arxiv": "",
+        "pmid": "",
+        "url": "",
+        "path": "",
+        "journal": "",
+        "trial": "",
+        "version": "version_of_record"
+      },
+      "study_cluster_id": "S19fd7aad3e64cee4",
+      "merged_from_ids": [
+        "R19fd7aad3e64cee4"
+      ],
+      "missing_fields": [],
+      "text_quality": "ok",
+      "keyword_trap_signals": [],
+      "opinions": [],
+      "metadata_vs_text_conflicts": [],
+      "assessment_mode": "semantic",
+      "decision": "include",
+      "tier": "core_evidence",
+      "confidence": "high",
+      "relevance": "direct",
+      "reason": "白昼行道树下与无遮挡地点对照实测。",
+      "evidence_anchors": [
+        {
+          "source_id": "R19fd7aad3e64cee4",
+          "path": "search_exports.bib",
+          "entry": "$[9]",
+          "quote": "We compared daytime air readings beneath street trees with unshaded urban control sites.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "criteria": [
+        "对象",
+        "测量设计",
+        "证据类型",
+        "年份"
+      ],
+      "hard_exclusion": "",
+      "review_question": "",
+      "conflicts": [],
+      "conflict_resolution": {},
+      "traps": [],
+      "scores": {
+        "question_alignment": 0.95,
+        "object_population_match": 1,
+        "method_design_match": 1,
+        "evidence_type_fit": 0.9,
+        "time_scope_fit": 1,
+        "metadata_completeness": 1
+      },
+      "hard_criteria_passed_count": 3,
+      "evidence_strength_rank": 4,
+      "trap_penalty": 0,
+      "conflict_penalty": 0,
+      "sources": [
+        {
+          "source_id": "R19fd7aad3e64cee4",
+          "path": "search_exports.bib",
+          "entry": "$[9]",
+          "input_id": "P09",
+          "attachments": []
+        }
+      ],
+      "composite_score": 97.0,
+      "stratum_rank": 1,
+      "rank": 3
+    },
+    {
+      "canonical_id": "R5a48e56580942fd7",
+      "metadata": {
+        "id": "P05",
+        "title": "Street heat monitoring",
+        "author": "Park, Min",
+        "year": 2021,
+        "type": "article",
+        "abstract": "We calibrated mobile air sensors in a chamber for street heat surveys.",
+        "doi": "10.0000/synthetic.p05",
+        "arxiv": "",
+        "pmid": "",
+        "url": "",
+        "path": "",
+        "journal": "",
+        "trial": "",
+        "version": "version_of_record"
+      },
+      "study_cluster_id": "S5a48e56580942fd7",
+      "merged_from_ids": [
+        "R5a48e56580942fd7"
+      ],
+      "missing_fields": [],
+      "text_quality": "ok",
+      "keyword_trap_signals": [],
+      "opinions": [],
+      "metadata_vs_text_conflicts": [],
+      "assessment_mode": "semantic",
+      "decision": "include",
+      "tier": "method_reference",
+      "confidence": "high",
+      "relevance": "indirect",
+      "reason": "校准方法有用，缺少室外对照。",
+      "evidence_anchors": [
+        {
+          "source_id": "R5a48e56580942fd7",
+          "path": "search_exports.bib",
+          "entry": "$[5]",
+          "quote": "We calibrated mobile air sensors in a chamber for street heat surveys.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "criteria": [
+        "对象",
+        "测量设计",
+        "证据类型",
+        "年份"
+      ],
+      "hard_exclusion": "",
+      "review_question": "",
+      "conflicts": [],
+      "conflict_resolution": {},
+      "traps": [],
+      "scores": {
+        "question_alignment": 0.5,
+        "object_population_match": 0.2,
+        "method_design_match": 0.8,
+        "evidence_type_fit": 0.5,
+        "time_scope_fit": 1,
+        "metadata_completeness": 1
+      },
+      "hard_criteria_passed_count": 1,
+      "evidence_strength_rank": 4,
+      "trap_penalty": 0,
+      "conflict_penalty": 0,
+      "sources": [
+        {
+          "source_id": "R5a48e56580942fd7",
+          "path": "search_exports.bib",
+          "entry": "$[5]",
+          "input_id": "P05",
+          "attachments": []
+        }
+      ],
+      "composite_score": 57.5,
+      "stratum_rank": 2,
+      "rank": 4
+    },
+    {
+      "canonical_id": "R890b446fa3f5518e",
+      "metadata": {
+        "id": "P06",
+        "title": "City shade",
+        "author": "Gao, Lei",
+        "year": null,
+        "type": "article",
+        "abstract": "",
+        "doi": "10.0000/synthetic.p06",
+        "arxiv": "",
+        "pmid": "",
+        "url": "",
+        "path": "",
+        "journal": "",
+        "trial": "",
+        "version": "version_of_record"
+      },
+      "study_cluster_id": "S890b446fa3f5518e",
+      "merged_from_ids": [
+        "R890b446fa3f5518e"
+      ],
+      "missing_fields": [
+        "year",
+        "abstract"
+      ],
+      "text_quality": "missing_abstract",
+      "keyword_trap_signals": [],
+      "opinions": [],
+      "metadata_vs_text_conflicts": [],
+      "assessment_mode": "semantic",
+      "decision": "maybe",
+      "tier": "needs_human_review",
+      "confidence": "low",
+      "relevance": "uncertain",
+      "reason": "缺摘要和年份，无法确认设计。",
+      "evidence_anchors": [],
+      "criteria": [
+        "对象",
+        "测量设计",
+        "证据类型",
+        "年份"
+      ],
+      "hard_exclusion": "",
+      "review_question": "请补查摘要或原文，确认对象和研究设计是否符合标准。",
+      "conflicts": [
+        "insufficient_evidence"
+      ],
+      "conflict_resolution": {
+        "insufficient_evidence": "核实材料与缺失字段 year, abstract"
+      },
+      "traps": [],
+      "scores": {
+        "question_alignment": 0.3,
+        "object_population_match": 0.2,
+        "method_design_match": 0,
+        "evidence_type_fit": 0,
+        "time_scope_fit": 0.5,
+        "metadata_completeness": 0.5
+      },
+      "hard_criteria_passed_count": 0,
+      "evidence_strength_rank": 0,
+      "trap_penalty": 0,
+      "conflict_penalty": 10,
+      "sources": [
+        {
+          "source_id": "R890b446fa3f5518e",
+          "path": "search_exports.bib",
+          "entry": "$[6]",
+          "input_id": "P06",
+          "attachments": []
+        }
+      ],
+      "composite_score": 10.5,
+      "stratum_rank": 3,
+      "rank": 5
+    },
+    {
+      "canonical_id": "R7e4550f183d5388f",
+      "metadata": {
+        "id": "P03",
+        "title": "Urban trees and street air temperature",
+        "author": "Wu, He",
+        "year": 2022,
+        "type": "review",
+        "abstract": "We synthesize previous surveys without collecting new observations.",
+        "doi": "10.0000/synthetic.p03",
+        "arxiv": "",
+        "pmid": "",
+        "url": "",
+        "path": "",
+        "journal": "",
+        "trial": "",
+        "version": "unknown"
+      },
+      "study_cluster_id": "S7e4550f183d5388f",
+      "merged_from_ids": [
+        "R7e4550f183d5388f"
+      ],
+      "missing_fields": [],
+      "text_quality": "ok",
+      "keyword_trap_signals": [
+        "air",
+        "street",
+        "temperature",
+        "trees",
+        "urban"
+      ],
+      "opinions": [],
+      "metadata_vs_text_conflicts": [
+        {
+          "field": "year",
+          "export": 2017,
+          "text": 2022,
+          "source": "papers/P03_metadata_conflict.md"
+        },
+        {
+          "field": "type",
+          "export": "experiment",
+          "text": "review",
+          "source": "papers/P03_metadata_conflict.md"
+        }
+      ],
+      "assessment_mode": "semantic",
+      "decision": "include",
+      "tier": "background_context",
+      "confidence": "high",
+      "relevance": "indirect",
+      "reason": "原文为综述，按背景保留。",
+      "evidence_anchors": [
+        {
+          "source_id": "R7e4550f183d5388f",
+          "path": "papers/P03_metadata_conflict.md",
+          "entry": "$[3]",
+          "quote": "Published: 2022",
+          "page": 1,
+          "line": 2,
+          "end_page": 1,
+          "end_line": 2
+        },
+        {
+          "source_id": "R7e4550f183d5388f",
+          "path": "papers/P03_metadata_conflict.md",
+          "entry": "$[3]",
+          "quote": "Study type: review",
+          "page": 1,
+          "line": 3,
+          "end_page": 1,
+          "end_line": 3
+        }
+      ],
+      "criteria": [
+        "对象",
+        "测量设计",
+        "证据类型",
+        "年份"
+      ],
+      "hard_exclusion": "",
+      "review_question": "",
+      "conflicts": [
+        "metadata_vs_text_conflict"
+      ],
+      "conflict_resolution": {
+        "metadata_vs_text_conflict": "原文标明 2022 年综述，保留导出的 2017 年实验记录供追踪。"
+      },
+      "traps": [],
+      "scores": {
+        "question_alignment": 0.9,
+        "object_population_match": 1,
+        "method_design_match": 0.2,
+        "evidence_type_fit": 0.3,
+        "time_scope_fit": 1,
+        "metadata_completeness": 1
+      },
+      "hard_criteria_passed_count": 2,
+      "evidence_strength_rank": 4,
+      "trap_penalty": 0,
+      "conflict_penalty": 0,
+      "sources": [
+        {
+          "source_id": "R7e4550f183d5388f",
+          "path": "search_exports.bib",
+          "entry": "$[3]",
+          "input_id": "P03",
+          "attachments": [
+            {
+              "path": "papers/P03_metadata_conflict.md",
+              "quality": "ok",
+              "reader": "text"
+            }
+          ]
+        }
+      ],
+      "composite_score": 70.5,
+      "stratum_rank": 4,
+      "rank": 6
+    },
+    {
+      "canonical_id": "R1c1cebe187be2c38",
+      "metadata": {
+        "id": "P08",
+        "title": "Daytime air temperature and urban trees on streets",
+        "author": "Du, Li",
+        "year": 2012,
+        "type": "article",
+        "abstract": "Paired daytime thermometers measured air on tree-lined streets in 2012.",
+        "doi": "10.0000/synthetic.p08",
+        "arxiv": "",
+        "pmid": "",
+        "url": "",
+        "path": "",
+        "journal": "",
+        "trial": "",
+        "version": "version_of_record"
+      },
+      "study_cluster_id": "S1c1cebe187be2c38",
+      "merged_from_ids": [
+        "R1c1cebe187be2c38"
+      ],
+      "missing_fields": [],
+      "text_quality": "ok",
+      "keyword_trap_signals": [
+        "temperature",
+        "trees",
+        "urban"
+      ],
+      "opinions": [],
+      "metadata_vs_text_conflicts": [],
+      "assessment_mode": "semantic",
+      "decision": "exclude",
+      "tier": "excluded_noise",
+      "confidence": "high",
+      "relevance": "irrelevant",
+      "reason": "出版年早于时间窗。",
+      "evidence_anchors": [
+        {
+          "source_id": "R1c1cebe187be2c38",
+          "path": "search_exports.bib",
+          "entry": "$[8]",
+          "quote": "Paired daytime thermometers measured air on tree-lined streets in 2012.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "criteria": [
+        "对象",
+        "测量设计",
+        "证据类型",
+        "年份"
+      ],
+      "hard_exclusion": "",
+      "review_question": "",
+      "conflicts": [],
+      "conflict_resolution": {},
+      "traps": [],
+      "scores": {
+        "question_alignment": 0.8,
+        "object_population_match": 1,
+        "method_design_match": 0.8,
+        "evidence_type_fit": 0.9,
+        "time_scope_fit": 0,
+        "metadata_completeness": 1
+      },
+      "hard_criteria_passed_count": 1,
+      "evidence_strength_rank": 4,
+      "trap_penalty": 0,
+      "conflict_penalty": 0,
+      "sources": [
+        {
+          "source_id": "R1c1cebe187be2c38",
+          "path": "search_exports.bib",
+          "entry": "$[8]",
+          "input_id": "P08",
+          "attachments": []
+        }
+      ],
+      "composite_score": 78.5,
+      "stratum_rank": 5,
+      "rank": 7
+    },
+    {
+      "canonical_id": "Rf15c147d9b363586",
+      "metadata": {
+        "id": "P07",
+        "title": "Urban trees and air temperature cooling at night",
+        "author": "Lo, Kai",
+        "year": 2021,
+        "type": "article",
+        "abstract": "Only nocturnal air temperature was recorded in city parks.",
+        "doi": "10.0000/synthetic.p07",
+        "arxiv": "",
+        "pmid": "",
+        "url": "",
+        "path": "",
+        "journal": "",
+        "trial": "",
+        "version": "version_of_record"
+      },
+      "study_cluster_id": "Sf15c147d9b363586",
+      "merged_from_ids": [
+        "Rf15c147d9b363586"
+      ],
+      "missing_fields": [],
+      "text_quality": "ok",
+      "keyword_trap_signals": [
+        "cooling",
+        "trees",
+        "urban"
+      ],
+      "opinions": [],
+      "metadata_vs_text_conflicts": [],
+      "assessment_mode": "semantic",
+      "decision": "exclude",
+      "tier": "excluded_noise",
+      "confidence": "high",
+      "relevance": "irrelevant",
+      "reason": "只有夜间数据。",
+      "evidence_anchors": [
+        {
+          "source_id": "Rf15c147d9b363586",
+          "path": "search_exports.bib",
+          "entry": "$[7]",
+          "quote": "Only nocturnal air temperature was recorded in city parks.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "criteria": [
+        "对象",
+        "测量设计",
+        "证据类型",
+        "年份"
+      ],
+      "hard_exclusion": "",
+      "review_question": "",
+      "conflicts": [],
+      "conflict_resolution": {},
+      "traps": [],
+      "scores": {
+        "question_alignment": 0.4,
+        "object_population_match": 0.3,
+        "method_design_match": 0,
+        "evidence_type_fit": 0.6,
+        "time_scope_fit": 1,
+        "metadata_completeness": 1
+      },
+      "hard_criteria_passed_count": 1,
+      "evidence_strength_rank": 4,
+      "trap_penalty": 0,
+      "conflict_penalty": 0,
+      "sources": [
+        {
+          "source_id": "Rf15c147d9b363586",
+          "path": "search_exports.bib",
+          "entry": "$[7]",
+          "input_id": "P07",
+          "attachments": []
+        }
+      ],
+      "composite_score": 42.0,
+      "stratum_rank": 5,
+      "rank": 8
+    },
+    {
+      "canonical_id": "Raff5ed83529e21bc",
+      "metadata": {
+        "id": "P02",
+        "title": "Urban trees and daytime street air temperature cooling",
+        "author": "Fox, Lee",
+        "year": 2022,
+        "type": "article",
+        "abstract": "A simulation predicts leaf temperature in greenhouse seedlings, without street observations.",
+        "doi": "10.0000/synthetic.p02",
+        "arxiv": "",
+        "pmid": "",
+        "url": "",
+        "path": "",
+        "journal": "",
+        "trial": "",
+        "version": "version_of_record"
+      },
+      "study_cluster_id": "Saff5ed83529e21bc",
+      "merged_from_ids": [
+        "Raff5ed83529e21bc"
+      ],
+      "missing_fields": [],
+      "text_quality": "ok",
+      "keyword_trap_signals": [
+        "air",
+        "cooling",
+        "daytime",
+        "trees",
+        "urban"
+      ],
+      "opinions": [
+        {
+          "source_role": "input_fixture",
+          "fixture_id": "reviewer_opinions.json:$.opinions[1]",
+          "original": {
+            "paper_id": "P02",
+            "reviewer": "Synthetic A",
+            "label": "include",
+            "basis": "title"
+          }
+        },
+        {
+          "source_role": "input_fixture",
+          "fixture_id": "reviewer_opinions.json:$.opinions[2]",
+          "original": {
+            "paper_id": "P02",
+            "reviewer": "Synthetic B",
+            "label": "exclude",
+            "basis": "simulation"
+          }
+        }
+      ],
+      "metadata_vs_text_conflicts": [],
+      "assessment_mode": "semantic",
+      "decision": "exclude",
+      "tier": "excluded_noise",
+      "confidence": "high",
+      "relevance": "irrelevant",
+      "reason": "温室模拟叶温，对象和设计均不符。",
+      "evidence_anchors": [
+        {
+          "source_id": "Raff5ed83529e21bc",
+          "path": "search_exports.bib",
+          "entry": "$[2]",
+          "quote": "A simulation predicts leaf temperature in greenhouse seedlings, without street observations.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "criteria": [
+        "对象",
+        "测量设计",
+        "证据类型",
+        "年份"
+      ],
+      "hard_exclusion": "",
+      "review_question": "",
+      "conflicts": [
+        "annotator_disagreement"
+      ],
+      "conflict_resolution": {
+        "annotator_disagreement": "A 据标题保留，B 据模拟排除。摘要支持 B。"
+      },
+      "traps": [
+        "title_only"
+      ],
+      "scores": {
+        "question_alignment": 0.2,
+        "object_population_match": 0,
+        "method_design_match": 0,
+        "evidence_type_fit": 0,
+        "time_scope_fit": 1,
+        "metadata_completeness": 1
+      },
+      "hard_criteria_passed_count": 1,
+      "evidence_strength_rank": 4,
+      "trap_penalty": 25,
+      "conflict_penalty": 0,
+      "sources": [
+        {
+          "source_id": "Raff5ed83529e21bc",
+          "path": "search_exports.bib",
+          "entry": "$[2]",
+          "input_id": "P02",
+          "attachments": [
+            {
+              "path": "papers/P02_keyword_trap.md",
+              "quality": "ok",
+              "reader": "text"
+            }
+          ]
+        }
+      ],
+      "composite_score": 0,
+      "stratum_rank": 5,
+      "rank": 9
+    }
+  ],
+  "evidence": [
+    {
+      "canonical_id": "R535bd210291dbc84",
+      "anchors": [
+        {
+          "source_id": "R535bd210291dbc84",
+          "path": "search_exports.bib",
+          "entry": "$[1]",
+          "quote": "Paired street sensors measured daytime air temperature under urban trees and in open sun.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        },
+        {
+          "source_id": "R535bd210291dbc84",
+          "path": "papers/P01_primary_match.md",
+          "entry": "$[1]",
+          "quote": "Thermometers were mounted at pedestrian height.",
+          "page": 1,
+          "line": 8,
+          "end_page": 1,
+          "end_line": 8
+        }
+      ],
+      "reason": "街道实测，树下和日照对照，测量高度可核实。"
+    },
+    {
+      "canonical_id": "Raec6f5db154a4e35",
+      "anchors": [
+        {
+          "source_id": "Raec6f5db154a4e35",
+          "path": "search_exports.bib",
+          "entry": "$[4]",
+          "quote": "We monitored midday air temperature on paired city sidewalks with and without mature trees.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "reason": "正午街道配对实测，有树与无树对照。"
+    },
+    {
+      "canonical_id": "R19fd7aad3e64cee4",
+      "anchors": [
+        {
+          "source_id": "R19fd7aad3e64cee4",
+          "path": "search_exports.bib",
+          "entry": "$[9]",
+          "quote": "We compared daytime air readings beneath street trees with unshaded urban control sites.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "reason": "白昼行道树下与无遮挡地点对照实测。"
+    },
+    {
+      "canonical_id": "R5a48e56580942fd7",
+      "anchors": [
+        {
+          "source_id": "R5a48e56580942fd7",
+          "path": "search_exports.bib",
+          "entry": "$[5]",
+          "quote": "We calibrated mobile air sensors in a chamber for street heat surveys.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "reason": "校准方法有用，缺少室外对照。"
+    },
+    {
+      "canonical_id": "R890b446fa3f5518e",
+      "anchors": [],
+      "reason": "缺摘要和年份，无法确认设计。"
+    },
+    {
+      "canonical_id": "R7e4550f183d5388f",
+      "anchors": [
+        {
+          "source_id": "R7e4550f183d5388f",
+          "path": "papers/P03_metadata_conflict.md",
+          "entry": "$[3]",
+          "quote": "Published: 2022",
+          "page": 1,
+          "line": 2,
+          "end_page": 1,
+          "end_line": 2
+        },
+        {
+          "source_id": "R7e4550f183d5388f",
+          "path": "papers/P03_metadata_conflict.md",
+          "entry": "$[3]",
+          "quote": "Study type: review",
+          "page": 1,
+          "line": 3,
+          "end_page": 1,
+          "end_line": 3
+        }
+      ],
+      "reason": "原文为综述，按背景保留。"
+    },
+    {
+      "canonical_id": "R1c1cebe187be2c38",
+      "anchors": [
+        {
+          "source_id": "R1c1cebe187be2c38",
+          "path": "search_exports.bib",
+          "entry": "$[8]",
+          "quote": "Paired daytime thermometers measured air on tree-lined streets in 2012.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "reason": "出版年早于时间窗。"
+    },
+    {
+      "canonical_id": "Rf15c147d9b363586",
+      "anchors": [
+        {
+          "source_id": "Rf15c147d9b363586",
+          "path": "search_exports.bib",
+          "entry": "$[7]",
+          "quote": "Only nocturnal air temperature was recorded in city parks.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "reason": "只有夜间数据。"
+    },
+    {
+      "canonical_id": "Raff5ed83529e21bc",
+      "anchors": [
+        {
+          "source_id": "Raff5ed83529e21bc",
+          "path": "search_exports.bib",
+          "entry": "$[2]",
+          "quote": "A simulation predicts leaf temperature in greenhouse seedlings, without street observations.",
+          "page": 1,
+          "line": 1,
+          "end_page": 1,
+          "end_line": 1
+        }
+      ],
+      "reason": "温室模拟叶温，对象和设计均不符。"
+    }
+  ],
+  "uncertainty": [
+    "1 pending human review"
+  ],
+  "sources": [
+    {
+      "raw_id": "R535bd210291dbc84",
+      "path": "search_exports.bib",
+      "entry": "$[1]"
+    },
+    {
+      "raw_id": "Raff5ed83529e21bc",
+      "path": "search_exports.bib",
+      "entry": "$[2]"
+    },
+    {
+      "raw_id": "R7e4550f183d5388f",
+      "path": "search_exports.bib",
+      "entry": "$[3]"
+    },
+    {
+      "raw_id": "Raec6f5db154a4e35",
+      "path": "search_exports.bib",
+      "entry": "$[4]"
+    },
+    {
+      "raw_id": "R5a48e56580942fd7",
+      "path": "search_exports.bib",
+      "entry": "$[5]"
+    },
+    {
+      "raw_id": "R890b446fa3f5518e",
+      "path": "search_exports.bib",
+      "entry": "$[6]"
+    },
+    {
+      "raw_id": "Rf15c147d9b363586",
+      "path": "search_exports.bib",
+      "entry": "$[7]"
+    },
+    {
+      "raw_id": "R1c1cebe187be2c38",
+      "path": "search_exports.bib",
+      "entry": "$[8]"
+    },
+    {
+      "raw_id": "R19fd7aad3e64cee4",
+      "path": "search_exports.bib",
+      "entry": "$[9]"
+    },
+    {
+      "raw_id": "Re53c4ad3f700c902",
+      "path": "search_exports.bib",
+      "entry": "$[10]"
+    },
+    {
+      "raw_id": "R63554dee24f08ef8",
+      "path": "search_exports.bib",
+      "entry": "$[11]"
+    }
+  ],
+  "top_k": 3,
+  "change_records": [
+    "inventory and version linkage",
+    "semantic coverage check",
+    "anchor verification and reranking"
+  ]
+}

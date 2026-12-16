@@ -1,0 +1,78 @@
+{
+  "version": "1.0",
+  "weights": {
+    "question_alignment": 0.3,
+    "object_population_match": 0.2,
+    "method_design_match": 0.2,
+    "evidence_type_fit": 0.15,
+    "time_scope_fit": 0.1,
+    "metadata_completeness": 0.05
+  },
+  "stratum_order": [
+    "core_evidence",
+    "method_reference",
+    "needs_human_review",
+    "background_context",
+    "excluded_noise"
+  ],
+  "versions": [
+    "unknown",
+    "working_paper",
+    "preprint",
+    "conference_proceedings",
+    "version_of_record"
+  ],
+  "tie_break": [
+    "stratum_rank asc",
+    "composite_score desc",
+    "hard_criteria_passed_count desc",
+    "evidence_strength_rank desc",
+    "version and eligible year desc",
+    "canonical_id asc"
+  ],
+  "status": {
+    "completed": [
+      "completed",
+      "complete",
+      "ok",
+      "success",
+      "succeeded",
+      "done",
+      "finished",
+      "passed",
+      "successful",
+      "已完成",
+      "完成",
+      "成功"
+    ],
+    "partial": [
+      "partial",
+      "incomplete",
+      "degraded",
+      "partial_success",
+      "partially_completed",
+      "needs_review",
+      "limited",
+      "warning",
+      "部分完成",
+      "部分成功",
+      "待复核"
+    ],
+    "failed": [
+      "failed",
+      "error",
+      "failure",
+      "blocked",
+      "invalid",
+      "失败"
+    ],
+    "empty": [
+      "empty",
+      "no_results",
+      "no_matches",
+      "no_data",
+      "无结果",
+      "空"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "opinions": [
+    {
+      "paper_id": "P02",
+      "reviewer": "Synthetic A",
+      "label": "include",
+      "basis": "title"
+    },
+    {
+      "paper_id": "P02",
+      "reviewer": "Synthetic B",
+      "label": "exclude",
+      "basis": "simulation"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "case_id": "synthetic-canopy",
+  "research_question": "Urban trees and daytime street air temperature cooling",
+  "queries": [
+    "street trees AND air temperature"
+  ],
+  "top_k": 3,
+  "output_contract": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "summary",
+        "status",
+        "ranked_candidates",
+        "evidence",
+        "uncertainty",
+        "sources",
+        "top_k",
+        "change_records"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "object"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "partial",
+            "empty"
+          ]
+        },
+        "ranked_candidates": {
+          "type": "array"
+        },
+        "evidence": {
+          "type": "array"
+        },
+        "uncertainty": {
+          "type": "array"
+        },
+        "sources": {
+          "type": "array"
+        },
+        "top_k": {
+          "type": "integer"
+        },
+        "change_records": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

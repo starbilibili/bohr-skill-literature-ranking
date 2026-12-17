@@ -102,6 +102,7 @@
             }
           },
           "evidence_anchors": {
+            "description": "Verbatim short quotes from this canonical group's own sources. Each object needs source_id (one of merged_from_ids) and quote; optional path selects an attachment, field names an original metadata column for hard exclusions, page/line scope text search. Quotes must not cross the references section.",
             "type": [
               "array",
               "null"
@@ -150,26 +151,32 @@
             }
           },
           "conflict_resolution": {
+            "description": "Adjudications keyed by conflict type. annotator_disagreement is required when reviewer opinions exist; metadata_vs_text_conflict is required when export metadata contradicts the body text and needs a non-reference body quote from the conflicting file; rubric_conflict records contradictory screening rules and the applied priority; insufficient_evidence lists missing fields and the minimal follow-up. Placeholder text such as TODO or 待填 is rejected.",
             "type": [
               "object",
               "null"
             ],
             "properties": {
               "annotator_disagreement": {
+                "description": "Cover every attached opinion with its source, claim and the reason one side is adopted or the record is sent to human review.",
                 "type": "string"
               },
               "metadata_vs_text_conflict": {
+                "description": "List the exported value versus the body-text value and cite the body text; keep the original export for traceability.",
                 "type": "string"
               },
               "rubric_conflict": {
+                "description": "State the conflicting rules, the case-defined priority and the resulting decision; use maybe when the priority is indeterminate.",
                 "type": "string"
               },
               "insufficient_evidence": {
+                "description": "Name the missing fields and how to obtain them when evidence is too weak for a confident decision.",
                 "type": "string"
               }
             }
           },
           "review_question": {
+            "description": "One answerable question naming the material a human must check; required for maybe decisions.",
             "type": [
               "string",
               "null"
@@ -191,6 +198,7 @@
             "maximum": 5
           },
           "traps": {
+            "description": "Confirmed keyword traps (e.g. title_only) after checking the actual measured object; each entry justifies the trap penalty recomputed by the scripts.",
             "type": [
               "array",
               "null"
@@ -213,12 +221,14 @@
             "maximum": 10
           },
           "hard_exclusion": {
+            "description": "Name of the explicit hard-exclusion clause. Only valid with decision=exclude, tier=excluded_noise and a verified quote anchored to an original metadata column via field (year/type/language/title) or confirmed body text; otherwise the record is moved to maybe.",
             "type": [
               "string",
               "null"
             ]
           },
           "rubric_conflict": {
+            "description": "Flag (true or a short note) that screening rules conflict for this record; the full adjudication belongs in conflict_resolution.rubric_conflict.",
             "type": [
               "boolean",
               "string",

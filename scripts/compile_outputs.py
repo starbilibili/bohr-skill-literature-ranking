@@ -20,7 +20,9 @@ ALIASES={
  'included':'include','excluded':'exclude','pending':'maybe','top_k_candidates':'top_candidates',
  'candidate_set':'ranked_candidates','screening_table':'ranked_candidates','ranked_list':'ranked_candidates',
  'deduplication_log':'merge_edges','audit_trail':'change_records','uncertainty_notes':'uncertainty',
- 'source_trace':'sources','screening_status':'decision','relevance_label':'relevance','priority_rank':'rank'}
+ 'source_trace':'sources','screening_status':'decision','relevance_label':'relevance','priority_rank':'rank',
+ 'merged_count':'merged','total_raw':'raw','total_canonical':'canonical','pending_count':'maybe',
+ 'anchors':'evidence_anchors','stratum':'tier'}
 TYPES={'string':str,'integer':int,'number':(int,float),'object':dict,'array':list,'boolean':bool,'null':type(None)}
 
 
@@ -64,6 +66,8 @@ def schema(spec):
 
 def resolve(rule,root):
     # Follow local JSON Pointers only. Leave broken/cyclic references visible to Gate 5.
+    if isinstance(rule,bool):
+        return {} if rule else {'_false_schema':True}
     rule=schema(rule)
     seen=set()
     while '$ref' in rule:
@@ -84,6 +88,23 @@ def resolve(rule,root):
 
 def projection_rule(rule,root):
     rule=resolve(rule,root)
+    if 'allOf' in rule:
+        merged={'properties':{},'required':[]}
+        for sub in rule['allOf']:
+            branch=projection_rule(sub,root)
+            merged['properties'].update(branch.get('properties',{}))
+            merged['required']+=seq(branch.get('required'))
+            if branch.get('additionalProperties') is False:
+                merged['additionalProperties']=False
+            if branch.get('nullable'):
+                merged['nullable']=True
+            for k,v in branch.items():
+                if k not in ('properties','required','additionalProperties','nullable'):
+                    merged.setdefault(k,v)
+        own={k:v for k,v in rule.items() if k!='allOf'}
+        props={**merged.pop('properties'),**own.get('properties',{})}
+        required=list(dict.fromkeys(merged.pop('required')+seq(own.get('required'))))
+        rule={**merged,**own,'properties':props,'required':required}
     for union in ('anyOf','oneOf'):
         branches=[resolve(s,root) for s in rule.get(union,[])]
         if any('null' in seq(s.get('type')) for s in branches):
@@ -128,6 +149,9 @@ def project(data,spec,projection,profile):
     def convert(value,rule,key='',path=''):
         rule=projection_rule(rule,spec)
         types=seq(rule.get('type'))
+        if value=='' and 'string' not in types and (rule.get('nullable') or 'null' in types) \
+                and any(t in ('integer','number','boolean') for t in types):
+            return None
         if value is None:
             return None
         if key in ('status','run_status') and isinstance(value,str):
@@ -168,13 +192,23 @@ def project(data,spec,projection,profile):
     result=convert(data,spec)
     if not isinstance(result,dict):
         result=dict(data)
-    result['case_id']=data['case_id']
-    if 'status' not in result and 'run_status' not in result and projection_rule(spec,spec).get('additionalProperties') is not False:
+    top=projection_rule(spec,spec)
+    closed=top.get('additionalProperties') is False
+    if not closed or 'case_id' in top.get('properties',{}):
+        result['case_id']=data['case_id']
+    else:
+        note='contract forbids case_id; identifier preserved in screening_audit.json'
+        for key in ('advisory_issues','uncertainty'):
+            if isinstance(data.get(key),list) and note not in data[key]:
+                data[key].append(note)
+    if 'status' not in result and 'run_status' not in result and not closed:
         result['status']=data['status']
     return result
 
 
 def violations(v,spec,path='$',root=None,active=()):
+    if isinstance(spec,bool):
+        return [] if spec else [path+' forbidden by false schema']
     if root is None:
         root=spec
     if id(spec) in active:
@@ -185,6 +219,9 @@ def violations(v,spec,path='$',root=None,active=()):
     if v is None and rule.get('nullable'):
         return []
     errors=[]
+    if 'allOf' in rule:
+        for branch in rule['allOf']:
+            errors+=violations(v,branch,path,root,active+(id(spec),))
     for key in ('anyOf','oneOf'):
         if key in rule:
             matches=sum(not violations(v,s,path,root,active+(id(spec),)) for s in rule[key])
@@ -201,22 +238,30 @@ def violations(v,spec,path='$',root=None,active=()):
         for k in seq(rule.get('required')):
             if k not in v:
                 errors.append(path+'.'+k+' required')
+        extra=rule.get('additionalProperties')
         for k,x in v.items():
             if k in props:
-                errors+=violations(x,props[k],path+'.'+k,root)
-            elif rule.get('additionalProperties') is False:
+                errors+=violations(x,props[k],path+'.'+k,root,active+(id(spec),))
+            elif extra is False:
                 errors.append(path+'.'+k+' undeclared')
-    if isinstance(v,str) and (len(v)<rule.get('minLength',0) or len(v)>rule.get('maxLength',len(v))):
-        errors.append(path+' length')
-    if type(v) in (int,float) and (v<rule.get('minimum',v) or v>rule.get('maximum',v)):
-        errors.append(path+' range')
+            elif isinstance(extra,dict):
+                errors+=violations(x,extra,path+'.'+k,root,active+(id(spec),))
+    if isinstance(v,str):
+        lo,hi=rule.get('minLength'),rule.get('maxLength')
+        if (lo is not None and len(v)<lo) or (hi is not None and len(v)>hi):
+            errors.append(path+' length')
+    if type(v) in (int,float):
+        lo,hi=rule.get('minimum'),rule.get('maximum')
+        if (lo is not None and v<lo) or (hi is not None and v>hi):
+            errors.append(path+' range')
     if isinstance(v,list):
-        if len(v)>rule.get('maxItems',len(v)):
+        hi,lo=rule.get('maxItems'),rule.get('minItems')
+        if hi is not None and len(v)>hi:
             errors.append(path+' maxItems')
-        if len(v)<rule.get('minItems',0):
+        if lo is not None and len(v)<lo:
             errors.append(path+' minItems')
         for i,x in enumerate(v):
-            errors+=violations(x,rule.get('items',{}),path+'['+str(i)+']',root)
+            errors+=violations(x,rule.get('items',{}),path+'['+str(i)+']',root,active+(id(spec),))
     return errors
 
 
@@ -230,28 +275,128 @@ def table(headers,rows):
     return line(headers)+line(['---']*len(headers))+''.join(map(line,rows))
 
 
+def short_quote(q,length=160):
+    q=clean(q)
+    return q if len(q)<=length else q[:length-3]+'...'
+
+
+def sensitivity_line(a):
+    trials=a['stability_analysis']
+    if not trials:
+        return '暂无可扰动记录'
+    taus=[t['kendall_tau'] for t in trials]
+    jaccards=[t['top_k_jaccard'] for t in trials]
+    worst=min(trials,key=lambda t:(t['kendall_tau'],-t['max_rank_drift']))
+    return '{} 次 ±10% 权重扰动：Kendall τ [{}, {}]，Top-k Jaccard [{}, {}]，最大位次漂移 {}（最敏感维度: {}）'.format(
+        len(trials),min(taus),max(taus),min(jaccards),max(jaccards),
+        max(t['max_rank_drift'] for t in trials),worst['field'])
+
+
+def make_brief(a):
+    c=a['summary']
+    rows=a['ranked_candidates']
+    tiers={t:sum(r['decision']=='include' and r['tier']==t for r in rows)
+           for t in ('core_evidence','method_reference','background_context')}
+    lines=['# 文献筛选简报 · '+safe(a['case_id']),
+           safe(a['question'])[:120],
+           '**{}** · 仅限输入快照 · 原始 {} → 规范 {}（合并 {}）· 保留 {}（核心 {} / 方法 {} / 背景 {}）· 待定 {} · 排除 {} · k = {}'.format(
+               a['status'],c['raw'],c['canonical'],c.get('merged',c['raw']-c['canonical']),c['include'],
+               tiers['core_evidence'],tiers['method_reference'],tiers['background_context'],c['maybe'],c['exclude'],a['top_k'])]
+    for r in rows[:a['top_k']]:
+        anchor=r['evidence_anchors'][0] if r['evidence_anchors'] else {}
+        spot=clean(anchor.get('source_id',''))
+        if 'page' in anchor:
+            spot+=' p{}:L{}'.format(anchor['page'],anchor['line'])
+        quote=short_quote(anchor.get('quote',''),40)
+        lines.append('{}. [{} | {} | {}] {} ({}) — {} [锚点: {}]'.format(
+            r['rank'],r['tier'],r['composite_score'],r['confidence'],safe(r['metadata']['title'])[:60],
+            r['metadata']['year'] or '未知',safe(r['reason'])[:60],(spot+' '+quote).strip() or '无'))
+    hard=[r for r in rows if r['hard_exclusion']]
+    metas=[(r,cf) for r in rows for cf in r['metadata_vs_text_conflicts']]
+    disagreements=[r for r in rows if r['opinions']]
+    if hard or metas or disagreements:
+        parts=['硬排除 {} 条'.format(len(hard))]
+        parts+=[r['canonical_id']+' '+safe(r['hard_exclusion'])[:30] for r in hard[:2]]
+        if metas:
+            r,cf=metas[0]
+            parts.append('错标纠正 {} 条（{} {}: 导出 {} → 正文 {}）'.format(
+                len(metas),r['canonical_id'],cf['field'],clean(cf['export']),clean(cf['text'])))
+        if disagreements:
+            first=disagreements[0]
+            settled='已裁定' if clean(first['conflict_resolution'].get('annotator_disagreement')) else '待裁定'
+            parts.append('评审分歧 {} 条（{} {}）'.format(len(disagreements),first['canonical_id'],settled))
+        lines.append('拦截: '+'；'.join(parts))
+    else:
+        lines.append('拦截: 未检出硬排除/错标/分歧')
+    lines.append('敏感性: '+sensitivity_line(a))
+    tail=[]
+    if a['blocking_issues']:
+        tail.append('阻断 {} 项: {}'.format(len(a['blocking_issues']),safe(a['blocking_issues'][0])[:60]))
+    tail+=[q['canonical_id']+' '+safe(q['question'])[:40] for q in a['human_review_queue'][:3]]
+    lines.append('待核查: '+('；'.join(tail) if tail else '无'))
+    lines.append('产物: result.json / screening_report.md / ranked_candidates.csv / screening_audit.json / dedup_and_conflicts.json / final_reply_brief.md')
+    text=''
+    for line in lines:
+        if len(text)+len(line)+1>1400:
+            break
+        text+=line+'\n'
+    return text
+
+
 def render(a,inv,projection):
     rows=a['ranked_candidates']
     result=project(a,inv['contract'],projection,a['rubric'])
     c=a['summary']
     intro='# 文献筛选 · '+safe(a['case_id'])+'\n\n'+safe(a['question'])+'\n\n'
-    intro+='**{}** · 仅限输入快照 · 原始 {} → 规范 {} · 保留 {} · 待定 {} · 排除 {} · k = {}\n\n'.format(
-        a['status'],c['raw'],c['canonical'],c['include'],c['maybe'],c['exclude'],a['top_k'])
-    intro+=table(['位次','题名','年份','层级','得分','置信度','理由'],
-                 [[r['rank'],r['metadata']['title'] or r['canonical_id'],r['metadata']['year'] or '未知',
-                   r['tier'],r['composite_score'],r['confidence'],r['reason']] for r in rows])
-    notes='\n## 待核查与限制\n\n'+''.join('- '+safe(x)+'\n' for x in a['uncertainty'] or ['未发现阻断项'])
-    notes+=''.join('- '+q['canonical_id']+' '+safe(q['question'])+'\n' for q in a['human_review_queue'])
-    report=intro+'\n## 逐条证据\n\n'
+    intro+='**{}** · 仅限输入快照 · 原始 {} → 规范 {}（合并 {}）· 保留 {} · 待定 {} · 排除 {} · k = {}\n\n'.format(
+        a['status'],c['raw'],c['canonical'],c.get('merged',c['raw']-c['canonical']),c['include'],c['maybe'],c['exclude'],a['top_k'])
+    report=intro+table(['位次','规范 ID (原 ID)','题名','年份','决策 / 层级','得分','置信度','硬排除 / 陷阱 / 理由'],
+        [[r['rank'],r['canonical_id']+' ('+', '.join(r['merged_from_ids'])+')',
+          r['metadata']['title'] or r['canonical_id'],r['metadata']['year'] or '未知',
+          r['decision']+' / '+r['tier'],r['composite_score'],r['confidence'],
+          ' / '.join(filter(None,[r['hard_exclusion'],', '.join(map(clean,r['traps'])),r['reason']]))] for r in rows])
+    report+='\n## 去重归并与冲突裁定\n\n'
+    if a['merge_edges']:
+        report+='版本归并边：\n\n'+table(['左侧原始 ID','右侧原始 ID','归并依据'],
+            [[e['left'],e['right'],e['reason']] for e in a['merge_edges']])+'\n'
+    else:
+        report+='未检出版本归并边。\n\n'
+    conflict_rows=[]
+    for r in rows:
+        for cf in r['metadata_vs_text_conflicts']:
+            conflict_rows.append([r['canonical_id'],'导出与正文冲突',
+                                  cf['field']+': 导出 '+clean(cf['export'])+' → 正文 '+clean(cf['text']),
+                                  cf['source'],clean(r['conflict_resolution'].get('metadata_vs_text_conflict'))])
+        if r['opinions']:
+            views='; '.join(o['fixture_id']+': '+', '.join(k+'='+clean(v) for k,v in o['original'].items()
+                            if isinstance(v,(str,int,float))) for o in r['opinions'])
+            conflict_rows.append([r['canonical_id'],'评审分歧',views,'输入意见夹具',
+                                  clean(r['conflict_resolution'].get('annotator_disagreement'))])
+    if conflict_rows:
+        report+='错标冲突与评审分歧对照：\n\n'+table(['规范 ID','类型','冲突/意见','来源','裁定'],conflict_rows)
+    else:
+        report+='未检出导出错标或评审分歧。\n'
+    report+='\n## 逐条证据\n\n'
     report+=table(['位次','原始 ID','文件与位置','核验引文','冲突处理'],
         [[r['rank'],e.get('source_id',r['canonical_id']),e.get('path',r['sources'][0]['path'])+' '+(
           'p{} L{}–p{} L{}'.format(e['page'],e['line'],e['end_page'],e['end_line']) if 'page' in e else str(e.get('entry',''))+' '+str(e.get('field',''))),
-          e.get('quote','证据不足'),' / '.join(map(clean,r['conflict_resolution'].values()))]
+          short_quote(e.get('quote','证据不足')),' / '.join(map(clean,r['conflict_resolution'].values()))]
          for r in rows for e in r['evidence_anchors'] or [{}]])
+    report+='\n## 六维分数与平局细则\n\n'
+    report+=table(['位次','规范 ID','Q匹配','对象','方法','证据','时间','元数据','陷阱/冲突扣分','复合分','硬条件/证据级/版本'],
+        [[r['rank'],r['canonical_id']]+[r['scores'][k] for k in a['rubric']['weights']]+
+         [str(r['trap_penalty'])+' / '+str(r['conflict_penalty']),r['composite_score'],
+          '{} / {} / {}'.format(r['hard_criteria_passed_count'],r['evidence_strength_rank'],r['metadata']['version'])] for r in rows])
     report+='\n## 排序与稳健性\n\n'+' → '.join(a['rubric']['tie_break'])+'\n\n'
     report+=table(['维度','倍数','Kendall τ','Top-k Jaccard','最大位移'],
                   [[s[k] for k in ('field','factor','kendall_tau','top_k_jaccard','max_rank_drift')] for s in a['stability_analysis']])
-    brief=intro.split('| 位次')[0]+''.join('{}. {} — {}\n'.format(r['rank'],safe(r['metadata']['title']),safe(r['reason'])) for r in rows[:a['top_k']])
+    report+='\n'+sensitivity_line(a)+'\n'
+    notes='\n## 待核查与限制\n\n'
+    if a['human_review_queue']:
+        notes+=table(['规范 ID','缺失字段','最小人工核查问题'],
+            [[q['canonical_id'],', '.join(q['missing_fields']) or '无',q['question']] for q in a['human_review_queue']])+'\n'
+    notes+=''.join('- '+safe(x)+'\n' for x in a['uncertainty'] or ['未发现阻断项'])
+    brief=make_brief(a)
     buf=io.StringIO()
     writer=csv.writer(buf,lineterminator='\n')
     keys='rank canonical_id decision tier composite_score relevance confidence reason study_cluster_id review_question'.split()
@@ -270,7 +415,7 @@ def render(a,inv,projection):
              records=[log_record(r) for r in inv['raw_records']],
              clusters=[{k:r[k] for k in ('canonical_id','study_cluster_id','merged_from_ids','conflicts','conflict_resolution','metadata_vs_text_conflicts')} for r in rows])
     return {'result.json':result,'screening_report.md':report+notes,'ranked_candidates.csv':buf.getvalue(),
-            'screening_audit.json':a,'dedup_and_conflicts.json':log,'final_reply_brief.md':brief+notes}
+            'screening_audit.json':a,'dedup_and_conflicts.json':log,'final_reply_brief.md':brief}
 
 
 def emit(out,files):

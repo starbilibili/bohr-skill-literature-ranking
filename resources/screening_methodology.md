@@ -12,6 +12,16 @@
 4. 对标注分歧逐方记录意见并引用判别句。对元数据错标记录导出值与正文值。规则矛盾优先任务明确硬条件，其次具体适用条款，再按默认规则。证据缺失时列出所缺字段和获取方式。
 5. 证据强度从无依据 0、题录 1、间接提示 2、明确摘要 3、正文直接支持 4 到多处相互印证 5。仅有题录不得高置信保留。已证实超窗可凭年份字段硬排除。
 
+## 硬排除与冲突键
+
+hard_exclusion 仅对案例明确列出的硬排除条款生效，且必须同时满足 decision=exclude、tier=excluded_noise，并给出可核验引句：要么用 field 指向原始导出列名（year、type、language、title 及其同义列名，脚本按原列名反查），要么给出确证的正文非参考区引句。任一条件缺失即转待定，不得凭题名或猜测排除。
+
+conflict_resolution 使用四个固定键：annotator_disagreement 在存在评审意见时必填，逐方写明来源与采信理由；metadata_vs_text_conflict 在导出与正文矛盾时必填，并另附冲突文件非参考区正文引句；rubric_conflict 记录规则矛盾与优先级裁定；insufficient_evidence 列出缺失字段与最小获取方式。骨架已按触发条件预置必需空键，填真实裁定，禁止 TODO、TBD、placeholder、待填、替换为规范ID、N/A 等占位符，脚本显式拦截。
+
+## 空值骨架与部分检查点
+
+盘点脚本默认写出 judgments_skeleton.json（超 30 条另分批 judgments_skeleton_batch_N.json）与 judgments_guide.json。骨架只预填真实 canonical_id、六维 scores 键（null）与触发的冲突空键，裁决、理由与引句一律留空，须逐条填入真实判断后另存为 judgments.json。partial_checkpoint.json 是工作区的不完整范围声明：盘点后 stage=inventory，--auto-baseline 或排序阻断时 stage=auto_baseline/gate_degraded，门禁降级时 stage=gate_degraded；其契约见 schemas/partial_checkpoint.schema.json。输出目录的 result.json 始终严格按 output_contract 投影，不混入检查点字段。
+
 ## 复算
 
 层序默认依次为核心、方法、待定、背景、排除。层内计算 100 × 六个归一化权重与分量的点积，扣标题陷阱和未解冲突两项，截到 [0,100] 并四舍五入到四位小数（Python round）。默认有确证陷阱扣 25，冲突转待定扣 10，允许依据严重程度下调。权重和排序字段见 default_rubric_profile.json。相同层和分数依次比较硬条件通过数、证据强度、出版版本与窗内年份、规范 ID。前四项偏好较大值，ID 按字典序升序。

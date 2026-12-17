@@ -3,8 +3,23 @@ import sys
 sys.dont_write_bytecode=True
 from collections import Counter
 from lib_common import *
-from rank_and_audit import sortkey,weights,locate,LABELS,QUALITY,stability
-from compile_outputs import render,emit,violations
+from rank_and_audit import sortkey,weights,locate,LABELS,QUALITY,stability,PLACEHOLDER_RE
+from compile_outputs import render,emit,violations,projection_rule,status_alias
+
+
+NEXT_ACTIONS={
+ '1':'rerun ingest_and_dedup.py; keep every raw ID mapped exactly once',
+ '2':'rerun rank_and_audit.py; never edit scores or ranks by hand',
+ '3':'fix evidence_anchors quotes and paths in judgments.json; rerun rank_and_audit.py',
+ '4':'complete conflict_resolution and merge corrections; rerun rank_and_audit.py',
+ '5':'align result.json with output_contract via compile_outputs.py --projection',
+ '6':'complete semantic judgments and honest disclosures; rerun rank_and_audit.py',
+ '7':'rerun compile_outputs.py to regenerate all six deliverables consistently'}
+
+
+def has_heading(text,cn_title,en_pattern):
+    return bool(re.compile(r'^#{1,6}\s*(?:(?:\d+(?:\.\d+)*|[一二三四五六])[.、)．]?\s*)?(?:'+re.escape(cn_title)+'|'+en_pattern+r')\s*$',
+                           re.I|re.M).search(text))
 
 
 def check(inv,a,proj,out):
@@ -54,6 +69,12 @@ def check(inv,a,proj,out):
             fail(6,cid+' incomplete assessment')
         if re.search(r'已完成人工复核|已检索全部数据库|全球召回率|human.reviewed by experts',r['reason'],re.I):
             fail(6,cid+' unsupported attestation')
+        guarded=[('reason',r['reason']),('hard_exclusion',r['hard_exclusion']),('review_question',r['review_question'])]
+        guarded+=[('evidence_anchors.quote',e.get('quote','')) for e in r['evidence_anchors']]
+        guarded+=[('conflict_resolution.'+k,v) for k,v in r['conflict_resolution'].items()]
+        for name,value in guarded:
+            if value and PLACEHOLDER_RE.search(clean(value)):
+                fail(6,cid+' placeholder text in '+name)
     if a['evidence']!=[dict(canonical_id=r['canonical_id'],anchors=r['evidence_anchors'],reason=r['reason']) for r in rows]:
         fail(3,'evidence list and row anchors differ')
     if set(q['canonical_id'] for q in a['human_review_queue'])!={r['canonical_id'] for r in rows if r['decision']=='maybe'}:
@@ -64,10 +85,23 @@ def check(inv,a,proj,out):
     try:
         result=read(out/'result.json')
         errors['5']+=violations(result,inv['contract'])
-        if not isinstance(result,dict) or result.get('case_id')!=inv['case_id'] or a['case_id']!=inv['case_id']:
+        top=projection_rule(inv['contract'],inv['contract'])
+        closed_no_case=top.get('additionalProperties') is False and 'case_id' not in top.get('properties',{})
+        if not isinstance(result,dict) or (not closed_no_case and result.get('case_id')!=inv['case_id']) or a['case_id']!=inv['case_id']:
             fail(5,'case_id mismatch')
     except (OSError,ValueError):
         fail(5,'missing or malformed result')
+    try:
+        report_text=(out/'screening_report.md').read_text(encoding='utf8')
+        for cn,en in [('去重归并与冲突裁定','Deduplication and Conflict Adjudication'),
+                      ('逐条证据','Per-Record Evidence'),
+                      ('六维分数与平局细则','Six-Dimension Scores and Tie-Breaks'),
+                      ('排序与稳健性','Ranking and Robustness'),
+                      ('待核查与限制','Pending Checks and Limitations')]:
+            if not has_heading(report_text,cn,en):
+                fail(7,'report missing section '+cn)
+    except OSError:
+        fail(7,'screening_report.md unreadable')
     if a['scope']!='provided snapshot only' or a['status']!=('completed' if rows else 'empty'):
         fail(6,'scope or status degraded')
     errors['6']+=a['blocking_issues']
@@ -83,6 +117,7 @@ def check(inv,a,proj,out):
 
 def main():
     p=cli('case','work','output')
+    p.add_argument('--json',action='store_true')
     args=p.parse_args()
     work,out=args.work,args.output
     a=inv=None
@@ -117,13 +152,38 @@ def main():
         except Exception:
             try:
                 result=read(out/'result.json')
-                result['status']='partial'
-                write(out/'result.json',result)
+                top=projection_rule(inv['contract'],inv['contract']) if inv else {}
+                props=top.get('properties',{})
+                if 'status' in props or top.get('additionalProperties') is not False:
+                    enum=seq(projection_rule(props.get('status',{}),inv['contract']).get('enum')) if inv else []
+                    profile=(a or {}).get('rubric') or (inv or {}).get('profile') or read(PROFILE)
+                    result['status']=status_alias('partial',enum,profile)
+                    write(out/'result.json',result)
             except (OSError,ValueError,TypeError):
                 pass
-    report=dict(passed=not blocks,gates=errors,blocking_issues=blocks,advisory_issues=(a or {}).get('advisory_issues',[]))
+        try:
+            if inv:
+                summary=(a or {}).get('summary',{})
+                assessed=sum(r.get('assessment_mode')=='semantic' for r in (a or {}).get('ranked_candidates',[]))
+                canonical=len(inv['candidates'])
+                write_partial_checkpoint(work,inv['case_id'],'gate_degraded',
+                                         dict(summary,raw=len(inv['raw_records']),canonical=canonical,
+                                              assessed=assessed,pending=canonical-assessed),
+                                         'Gate degraded to partial; {} blocking issue(s) remain.'.format(len(blocks)),
+                                         blocks,(a or {}).get('advisory_issues',[]),
+                                         'Read gate_report.json, fix the reported gates, then rerun compile_outputs.py and audit_and_gate.py.')
+        except (OSError,ValueError,TypeError,KeyError):
+            pass
+    report=dict(passed=not blocks,gates=errors,blocking_issues=blocks,advisory_issues=(a or {}).get('advisory_issues',[]),
+                next_actions=['G'+k+': '+NEXT_ACTIONS[k] for k in sorted(errors) if errors[k]])
     write(work/'gate_report.json',report)
-    print(dump(report))
+    if args.json:
+        print(limited_json(dict(passed=report['passed'],gates={k:len(v) for k,v in errors.items()},
+                                blocking_count=len(blocks),blocking_issues=blocks[:10],
+                                next_actions=report['next_actions'],gate_report=str(work/'gate_report.json'))))
+    else:
+        text=dump(report)
+        print(text if len(text)<3500 else limited_json(report))
     return 2 if blocks else 0
 
 

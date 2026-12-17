@@ -7,6 +7,7 @@ from lib_common import *
 LABELS={'core_evidence':'include','method_reference':'include','background_context':'include',
         'needs_human_review':'maybe','excluded_noise':'exclude'}
 QUALITY=('missing_abstract','unreadable','scanned_no_text','damaged_pdf','encrypted_pdf','garbled_pdf')
+PLACEHOLDER_RE=re.compile(r'^\s*(?:todo|tbd|placeholder|待填|待补充|待完善|占位符?|替换为规范\s*id|n/?a)\s*$|(?:\b(?:todo|tbd|placeholder)\b|待填|替换为规范\s*id)',re.I)
 
 
 def number(v,upper=1):
@@ -25,13 +26,18 @@ def locate(r,anchor):
     if not q:
         return
     field=clean(anchor.get('field')).casefold()
+    apath=clean(anchor.get('path')).removeprefix('/input/').removeprefix('./')
     if field and field not in ('abstract','text','body'):
         from ingest_and_dedup import FIELDS
-        allowed=set((FIELDS['year']+' '+FIELDS['type']+' '+FIELDS['journal']+' '+FIELDS['title']+' language').split())
-        if field in allowed and (not anchor.get('path') or anchor['path']==r['location']):
-            for key,value in r['original'].items():
-                if key.casefold()==field and normalize_text(q)==normalize_text(value):
-                    return dict(source_id=r['raw_id'],path=r['location'],entry=r['entry'],quote=q,field=key)
+        alias_groups={g:set(FIELDS[g].split()) for g in ('year','type','journal','title')}
+        alias_groups['language']={'language'}
+        candidates=next((keys for keys in alias_groups.values() if field in keys),None)
+        if candidates is not None and (not apath or apath==r['location']):
+            matches=[(key,value) for key,value in r['original'].items()
+                     if key.casefold() in candidates and normalize_text(q)==normalize_text(value)]
+            if matches:
+                key,value=next(((k,v) for k,v in matches if k.casefold()==field),matches[0])
+                return dict(source_id=r['raw_id'],path=r['location'],entry=r['entry'],quote=q,field=key)
         return
     # Gate 3 replays resolved spans with both endpoints. A page alone scopes the search to that page.
     page=anchor.get('page')
@@ -53,7 +59,7 @@ def locate(r,anchor):
         groups[-1].append(l)
     for lines in groups:
         path=lines[0].get('source',r['location'])
-        if anchor.get('path') and anchor['path']!=path:
+        if apath and apath!=path:
             continue
         if not quote_in_text(q,body(lines)):
             continue
@@ -117,6 +123,11 @@ def stability(rows,profile,k):
 def rank(inv,judgments,profile,top=None,baseline=False):
     blocks=list(inv['blocking_issues'])
     advice=list(inv['advisory_issues'])
+    details=[dict(canonical_id='',issue_type='inventory',field='',message=m,
+                  fix_hint='Fix the input inventory issue and rerun ingest_and_dedup.py.') for m in blocks]
+    def block(message,cid='',issue_type='judgment',field='',fix_hint='Fix the judgment and rerun rank_and_audit.py.'):
+        blocks.append(message)
+        details.append(dict(canonical_id=cid,issue_type=issue_type,field=field,message=message,fix_hint=fix_hint))
     raw={r['raw_id']:r for r in inv['raw_records']}
     order=inv.get('stratum_order')
     if isinstance(order,dict):
@@ -128,7 +139,8 @@ def rank(inv,judgments,profile,top=None,baseline=False):
     for j in judgments:
         cid=clean(j.get('canonical_id')) if isinstance(j,dict) else ''
         if not cid or cid in byid:
-            blocks.append('invalid or duplicate judgment '+cid)
+            block('invalid or duplicate judgment '+cid,cid,'judgment_structure','canonical_id',
+                  'Use each real canonical_id from judgments_skeleton.json exactly once.')
         elif cid:
             byid[cid]=j
     rows,bad,queue=[],[],[]
@@ -138,7 +150,8 @@ def rank(inv,judgments,profile,top=None,baseline=False):
         mode='semantic' if j else 'heuristic_fallback' if baseline else 'unassessed'
         m=item['metadata']
         if not j:
-            blocks.append(cid+' missing judgment')
+            block(cid+' missing judgment',cid,'missing_judgment','',
+                  'Fill the skeleton entry for this canonical_id with a real decision and quotes.')
             j=dict(decision='maybe',tier='needs_human_review',confidence='low',relevance='uncertain',
                    reason='No semantic assessment',scores={'question_alignment':len(tokens(m['title'])&tokens(inv['question']))/max(1,len(tokens(inv['question'])))} if baseline else {})
         dec=clean(j.get('decision'))
@@ -149,13 +162,15 @@ def rank(inv,judgments,profile,top=None,baseline=False):
         if (LABELS.get(tier)!=dec or conf not in ('low','medium','high') or not reason
                 or rel not in ('direct','indirect','irrelevant','uncertain')
                 or (dec=='include' and rel=='irrelevant')):
-            blocks.append(cid+' invalid labels or missing reason')
+            block(cid+' invalid labels or missing reason',cid,'invalid_labels','decision/tier/relevance/confidence/reason',
+                  'Use the enum cheat sheet in judgments_guide.json and write a real reason.')
             dec,tier,conf,rel='maybe','needs_human_review','low','uncertain'
         supplied=j.get('scores') or j.get('dimension_scores') or {}
         if not isinstance(supplied,dict):
             supplied={}
         if mode=='semantic' and any(type(supplied.get(k)) not in (int,float) or not 0<=supplied[k]<=1 for k in w):
-            blocks.append(cid+' incomplete or invalid scores')
+            block(cid+' incomplete or invalid scores',cid,'scores','scores',
+                  'Provide all six dimension scores as numbers within [0,1].')
         scores={k:number(supplied.get(k)) for k in w}
         anchors=[]
         for a in seq(j.get('evidence_anchors')):
@@ -176,15 +191,25 @@ def rank(inv,judgments,profile,top=None,baseline=False):
             conf='low'
         resolutions=j.get('conflict_resolution') or {}
         resolutions=dict(resolutions) if isinstance(resolutions,dict) else {}
+        if mode=='semantic':
+            checks=[('reason',reason),('hard_exclusion',hard),('review_question',clean(j.get('review_question')))]
+            checks+=[('evidence_anchors.quote',clean(x.get('quote'))) for x in seq(j.get('evidence_anchors')) if isinstance(x,dict)]
+            checks+=[('conflict_resolution.'+k,clean(v)) for k,v in resolutions.items()]
+            for name,value in checks:
+                if value and PLACEHOLDER_RE.search(value):
+                    block(cid+' placeholder text in '+name,cid,'placeholder',name,
+                          'Replace placeholder text with a real evidence-backed statement.')
         conflict=[]
         for key,required in [('annotator_disagreement',item['opinions']),('metadata_vs_text_conflict',item['metadata_vs_text_conflicts']),
                              ('rubric_conflict',j.get('rubric_conflict') or resolutions.get('rubric_conflict'))]:
             if required:
                 conflict.append(key)
                 if not clean(resolutions.get(key)) or (dec!='maybe' and not anchors) or (dec=='maybe' and not review):
-                    blocks.append(cid+' unresolved '+key)
+                    block(cid+' unresolved '+key,cid,'conflict_resolution',key,
+                          'Write a full adjudication for '+key+' with source quotes or a review question.')
         if dec!='maybe' and any(not any(a['path']==c['source'] and not a.get('field') for a in anchors) for c in item['metadata_vs_text_conflicts']):
-            blocks.append(cid+' missing original text anchor')
+            block(cid+' missing original text anchor',cid,'missing_text_anchor','evidence_anchors',
+                  'Add a non-reference body quote from the conflicting attachment file.')
         if weak:
             conflict.append('insufficient_evidence')
             if not clean(resolutions.get('insufficient_evidence')):
@@ -208,9 +233,11 @@ def rank(inv,judgments,profile,top=None,baseline=False):
         row['stratum_rank']=sortkey(row,profile,w)[0]
         rows.append(row)
     if byid:
-        blocks.append('unknown IDs '+','.join(byid))
+        block('unknown IDs '+','.join(byid),'','unknown_ids','canonical_id',
+              'Remove judgments whose canonical_id is not in the inventory.')
     if bad:
-        blocks.append('unverified quotes')
+        block('unverified quotes','','unverified_quotes','evidence_anchors',
+              'Quote exact non-reference text from the cited source_id and attachment.')
     rows.sort(key=lambda x:sortkey(x,profile,w))
     for i,r in enumerate(rows,1):
         r['rank']=i
@@ -225,7 +252,8 @@ def rank(inv,judgments,profile,top=None,baseline=False):
                 skipped=inv['skipped'],unverified_quotes=bad,blocking_issues=blocks,advisory_issues=advice,uncertainty=blocks+advice,
                 evidence=[dict(canonical_id=r['canonical_id'],anchors=r['evidence_anchors'],reason=r['reason']) for r in rows],
                 sources=[dict(raw_id=k,path=v['location'],entry=v['entry']) for k,v in raw.items()],
-                change_records=['inventory and version linkage','semantic coverage check','anchor verification and reranking'])
+                change_records=['inventory and version linkage','semantic coverage check','anchor verification and reranking'],
+                blocking_details=details)
 
 
 def main():
@@ -233,10 +261,13 @@ def main():
     p.add_argument('--judgments',type=Path,action='append')
     p.add_argument('--auto-baseline',action='store_true')
     p.add_argument('--top-k',type=int)
+    p.add_argument('--json',action='store_true')
     a=p.parse_args()
     inv=read(a.work/'corpus_inventory.json')
     judgments=[]
-    for path in a.judgments or sorted(a.work.glob('judgments*.json')):
+    discovered=[path for path in sorted(a.work.glob('judgments*.json'))
+                if not path.name.startswith(('judgments_skeleton','judgments_guide'))]
+    for path in a.judgments or discovered:
         try:
             data=read(path)
             judgments+=seq(data.get('judgments',data) if isinstance(data,dict) else data)
@@ -244,7 +275,25 @@ def main():
             inv['blocking_issues'].append('invalid judgment file '+path.name)
     audit=rank(inv,judgments,read(a.rubric) if a.rubric!=PROFILE else inv['profile'],a.top_k,a.auto_baseline)
     write(a.work/'ranked_audit.json',audit)
-    print(audit['summary'],audit['blocking_issues'])
+    if audit['status']=='partial':
+        assessed=sum(r['assessment_mode']=='semantic' for r in audit['ranked_candidates'])
+        canonical=audit['summary']['canonical']
+        write_partial_checkpoint(a.work,audit['case_id'],'auto_baseline' if a.auto_baseline else 'gate_degraded',
+                                 dict(audit['summary'],assessed=assessed,pending=canonical-assessed),
+                                 'Semantic screening incomplete: {} blocking issue(s); {} of {} canonical records assessed.'.format(
+                                     len(audit['blocking_issues']),assessed,canonical),
+                                 audit['blocking_issues'],audit['advisory_issues'],
+                                 'Fix blocking issues in judgments.json, then rerun rank_and_audit.py, compile_outputs.py and audit_and_gate.py.')
+    if a.json:
+        print(limited_json(dict(status=audit['status'],summary=audit['summary'],
+                                blocking_count=len(audit['blocking_issues']),
+                                blocking_details=audit['blocking_details'][:10],
+                                unverified_quotes=audit['unverified_quotes'][:8],
+                                human_review_queue_count=len(audit['human_review_queue']),
+                                next_action='fix blocking issues in judgments.json and rerun rank_and_audit.py'
+                                if audit['blocking_issues'] else 'run compile_outputs.py then audit_and_gate.py')))
+    else:
+        print(audit['summary'],audit['blocking_issues'])
 
 
 if __name__=='__main__':

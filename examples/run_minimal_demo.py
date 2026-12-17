@@ -53,7 +53,7 @@ def demo(base,stdlib=False):
             cmd+=['--output',str(output)]
         if stdlib:
             cmd+=['--stdlib-only']
-        subprocess.run(cmd+list(args),check=True)
+        subprocess.run(cmd+list(args),check=True,stdout=subprocess.PIPE)
     run('ingest_and_dedup','--input',str(CASE))
     write(work/'judgments.json',judgments(read(work/'corpus_inventory.json')))
     run('rank_and_audit')
@@ -62,13 +62,38 @@ def demo(base,stdlib=False):
     return read(output/'screening_audit.json')
 
 
+def summary_box(base,audit):
+    gate=read(base/'work/gate_report.json')
+    c=audit['summary']
+    rows=audit['ranked_candidates']
+    taus=[t['kendall_tau'] for t in audit['stability_analysis']] or [1]
+    hard=sum(bool(r['hard_exclusion']) for r in rows)
+    metas=sum(len(r['metadata_vs_text_conflicts']) for r in rows)
+    opinions=sum(bool(r['opinions']) for r in rows)
+    top=', '.join('{} {}'.format(r['metadata']['id'] or r['canonical_id'],r['composite_score']) for r in rows[:3])
+    return '\n'.join([
+        '='*64,
+        '文献筛选示范 · {} · {}'.format(audit['case_id'],audit['status']),
+        '原始 {} → 规范 {}（合并 {}）· 保留 {} · 待定 {} · 排除 {}'.format(
+            c['raw'],c['canonical'],c['merged'],c['include'],c['maybe'],c['exclude']),
+        'Top-3: '+top,
+        '硬排除 {} · 错标纠正 {} · 评审分歧 {}'.format(hard,metas,opinions),
+        'Kendall τ [{}, {}] · {}'.format(min(taus),max(taus),'7/7 gates passed' if gate['passed'] else 'gates FAILED'),
+        '输出目录: {}'.format(base/'output'),
+        '='*64])
+
+
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--stdlib-only',action='store_true')
     p.add_argument('--dest',type=Path)
+    p.add_argument('--keep-out',type=Path)
     a=p.parse_args()
-    base=a.dest or Path(tempfile.mkdtemp(prefix='screen-demo-'))
+    if a.dest and a.keep_out and a.dest!=a.keep_out:
+        p.error('--dest and --keep-out must match when both are given')
+    base=a.keep_out or a.dest or Path(tempfile.mkdtemp(prefix='screen-demo-'))
     if ROOT in base.resolve().parents or ROOT==base.resolve():
         p.error('Choose a fresh directory outside the Skill.')
-    demo(base,a.stdlib_only)
+    audit=demo(base,a.stdlib_only)
+    print(summary_box(base,audit))
     print(base)

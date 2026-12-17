@@ -49,6 +49,37 @@ def write(path, content):
     os.replace(f.name, path)
 
 
+def write_partial_checkpoint(work,case_id,stage,counts,incomplete_scope,blocking_issues,advisory_issues,next_action):
+    keys=('raw','canonical','assessed','pending','include','maybe','exclude')
+    write(Path(work)/'partial_checkpoint.json',
+          dict(case_id=case_id,stage=stage,status='partial',
+               counts={k:int(counts.get(k,0)) for k in keys},
+               incomplete_scope=incomplete_scope,blocking_issues=list(blocking_issues),
+               advisory_issues=list(advisory_issues),next_action=next_action))
+
+
+def limited_json(obj,limit=3500):
+    def size(x):
+        return len(json.dumps(x,ensure_ascii=False,separators=(',',':')))
+    slim=dict(obj)
+    note='truncated for output budget; full details in the work-dir JSON report'
+    while size(slim)>=limit:
+        lists=[k for k,v in slim.items() if isinstance(v,list) and v]
+        if lists:
+            longest=max(lists,key=lambda k:size(slim[k]))
+            slim[longest]=slim[longest][:len(slim[longest])//2]
+            slim['truncated']=True
+            slim['note']=note
+            continue
+        long_strings=[k for k,v in slim.items() if isinstance(v,str) and len(v)>120]
+        if long_strings:
+            for k in long_strings:
+                slim[k]=slim[k][:120]+'...'
+            continue
+        return json.dumps({'truncated':True,'note':note},ensure_ascii=False,separators=(',',':'))
+    return json.dumps(slim,ensure_ascii=False,separators=(',',':'))
+
+
 def decode_text(data):
     if data.startswith((b'\xff\xfe', b'\xfe\xff')):
         return data.decode('utf-16', errors='replace')

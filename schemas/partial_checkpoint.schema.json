@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Work-dir partial checkpoint written by ingest_and_dedup.py, rank_and_audit.py and audit_and_gate.py",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["case_id", "stage", "status", "counts", "incomplete_scope", "blocking_issues", "advisory_issues", "next_action"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "stage": {"enum": ["inventory", "auto_baseline", "gate_degraded"]},
+    "status": {"enum": ["partial"]},
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw", "canonical", "assessed", "pending", "include", "maybe", "exclude"],
+      "properties": {
+        "raw": {"type": "integer", "minimum": 0},
+        "canonical": {"type": "integer", "minimum": 0},
+        "assessed": {"type": "integer", "minimum": 0},
+        "pending": {"type": "integer", "minimum": 0},
+        "include": {"type": "integer", "minimum": 0},
+        "maybe": {"type": "integer", "minimum": 0},
+        "exclude": {"type": "integer", "minimum": 0}
+      }
+    },
+    "incomplete_scope": {"type": "string", "minLength": 1},
+    "blocking_issues": {"type": "array", "items": {"type": "string"}},
+    "advisory_issues": {"type": "array", "items": {"type": "string"}},
+    "next_action": {"type": "string", "minLength": 1}
+  }
+}

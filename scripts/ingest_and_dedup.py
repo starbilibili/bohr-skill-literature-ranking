@@ -278,9 +278,51 @@ def packets(inv,work):
     write(work/'screening_packet.md',head)
 
 
+def skeleton_entry(item,profile):
+    resolutions={}
+    if item['opinions']:
+        resolutions['annotator_disagreement']=''
+    if item['metadata_vs_text_conflicts']:
+        resolutions['metadata_vs_text_conflict']=''
+    return dict(canonical_id=item['canonical_id'],decision='',tier='',relevance='',confidence='',reason='',
+                criteria=[],scores={k:None for k in profile['weights']},
+                hard_criteria_passed_count=None,evidence_strength_rank=None,
+                evidence_anchors=[],traps=[],hard_exclusion=None,review_question=None,
+                conflict_resolution=resolutions)
+
+
+def build_skeleton(inv):
+    return [skeleton_entry(item,inv['profile']) for item in inv['candidates']]
+
+
+def build_guide(inv):
+    lookup={r['raw_id']:r for r in inv['raw_records']}
+    candidates=[]
+    for item in inv['candidates']:
+        f=item['metadata']
+        required=[]
+        if item['opinions']:
+            required.append('annotator_disagreement')
+        if item['metadata_vs_text_conflicts']:
+            required.append('metadata_vs_text_conflict')
+        candidates.append(dict(canonical_id=item['canonical_id'],input_id=f['id'],title=f['title'],year=f['year'],
+                               version=f['version'],text_quality=item['text_quality'],missing_fields=item['missing_fields'],
+                               valid_source_ids=[dict(source_id=rid,path=lookup[rid]['location'],entry=lookup[rid]['entry'])
+                                                 for rid in item['merged_from_ids']],
+                               keyword_trap_signals=item['keyword_trap_signals'],required_conflict_keys=required,
+                               required_text_anchor_paths=sorted({c['source'] for c in item['metadata_vs_text_conflicts']})))
+    return dict(case_id=inv['case_id'],question=inv['question'],top_k=inv['top_k'],
+                enum_cheat_sheet=dict(decision=['include','maybe','exclude'],
+                                      tier=['core_evidence','method_reference','needs_human_review','background_context','excluded_noise'],
+                                      relevance=['direct','indirect','irrelevant','uncertain'],confidence=['low','medium','high']),
+                candidates=candidates)
+
+
 def main():
     p=cli('input','case','task','work','output','rubric')
     p.add_argument('--exclude',nargs='+',default=[])
+    p.add_argument('--emit-skeleton',action='store_true')
+    p.add_argument('--skeleton-out',type=Path)
     a=p.parse_args()
     base=a.input.absolute()
     casepath=(a.case or base/'case.json').absolute()
@@ -409,11 +451,25 @@ def main():
              top_k=find_field(case,['top_k','k']),stratum_order=find_field(case,['stratum_order']))
     write(a.work/'corpus_inventory.json',inv)
     from compile_outputs import project
+    provisional=[dict(item,rank=i,composite_score=0.0,decision='maybe',tier='needs_human_review',confidence='low',
+                      relevance='uncertain',reason='Inventory checkpoint only; semantic screening pending.',evidence_anchors=[])
+                 for i,item in enumerate(items,1)]
     preliminary=dict(case_id=inv['case_id'],status='partial',summary=dict(raw=len(raw),canonical=len(items),pending=len(items)),
                      top_k=0,change_records=['inventory only'],question=question,queries=queries,
-                     ranked_candidates=items,evidence=edges,uncertainty=blocks+advice+['screening pending'],sources=[r['location'] for r in raw])
+                     ranked_candidates=provisional,evidence=edges,uncertainty=blocks+advice+['screening pending'],sources=[r['location'] for r in raw])
     write(a.output/'result.json',project(preliminary,inv['contract'],{},profile))
     packets(inv,a.work)
+    skeleton=build_skeleton(inv)
+    write(a.skeleton_out or a.work/'judgments_skeleton.json',skeleton)
+    if len(skeleton)>30:
+        for i in range(0,len(skeleton),30):
+            write(a.work/('judgments_skeleton_batch_'+str(i//30+1)+'.json'),skeleton[i:i+30])
+    write(a.work/'judgments_guide.json',build_guide(inv))
+    write_partial_checkpoint(a.work,inv['case_id'],'inventory',
+                             dict(raw=len(raw),canonical=len(items),pending=len(items)),
+                             'Inventory and deduplication complete; semantic judgments pending for all canonical records.',
+                             blocks,advice,
+                             'Fill real decisions and quotes into judgments_skeleton.json, save as judgments.json, then run rank_and_audit.py.')
     print(len(raw),'raw ->',len(items),'canonical',blocks,advice)
 
 

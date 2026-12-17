@@ -241,11 +241,11 @@ def violations(v,spec,path='$',root=None,active=()):
         extra=rule.get('additionalProperties')
         for k,x in v.items():
             if k in props:
-                errors+=violations(x,props[k],path+'.'+k,root,active+(id(spec),))
+                errors+=violations(x,props[k],path+'.'+k,root,())
             elif extra is False:
                 errors.append(path+'.'+k+' undeclared')
             elif isinstance(extra,dict):
-                errors+=violations(x,extra,path+'.'+k,root,active+(id(spec),))
+                errors+=violations(x,extra,path+'.'+k,root,())
     if isinstance(v,str):
         lo,hi=rule.get('minLength'),rule.get('maxLength')
         if (lo is not None and len(v)<lo) or (hi is not None and len(v)>hi):
@@ -261,7 +261,7 @@ def violations(v,spec,path='$',root=None,active=()):
         if lo is not None and len(v)<lo:
             errors.append(path+' minItems')
         for i,x in enumerate(v):
-            errors+=violations(x,rule.get('items',{}),path+'['+str(i)+']',root,active+(id(spec),))
+            errors+=violations(x,rule.get('items',{}),path+'['+str(i)+']',root,())
     return errors
 
 
@@ -297,23 +297,27 @@ def make_brief(a):
     rows=a['ranked_candidates']
     tiers={t:sum(r['decision']=='include' and r['tier']==t for r in rows)
            for t in ('core_evidence','method_reference','background_context')}
-    lines=['# 文献筛选简报 · '+safe(a['case_id']),
-           safe(a['question'])[:120],
-           '**{}** · 仅限输入快照 · 原始 {} → 规范 {}（合并 {}）· 保留 {}（核心 {} / 方法 {} / 背景 {}）· 待定 {} · 排除 {} · k = {}'.format(
-               a['status'],c['raw'],c['canonical'],c.get('merged',c['raw']-c['canonical']),c['include'],
-               tiers['core_evidence'],tiers['method_reference'],tiers['background_context'],c['maybe'],c['exclude'],a['top_k'])]
-    for r in rows[:a['top_k']]:
+    head=['# 文献筛选简报 · '+safe(a['case_id']),
+          safe(a['question'])[:120],
+          '**{}** · 仅限输入快照 · 原始 {} → 规范 {}（合并 {}）· 保留 {}（核心 {} / 方法 {} / 背景 {}）· 待定 {} · 排除 {} · k = {}'.format(
+              a['status'],c['raw'],c['canonical'],c.get('merged',c['raw']-c['canonical']),c['include'],
+              tiers['core_evidence'],tiers['method_reference'],tiers['background_context'],c['maybe'],c['exclude'],a['top_k'])]
+    top_n=min(a['top_k'],len(rows))
+    shown=rows[:min(top_n,5)]
+    preview=[]
+    for r in shown:
         anchor=r['evidence_anchors'][0] if r['evidence_anchors'] else {}
         spot=clean(anchor.get('source_id',''))
         if 'page' in anchor:
             spot+=' p{}:L{}'.format(anchor['page'],anchor['line'])
         quote=short_quote(anchor.get('quote',''),40)
-        lines.append('{}. [{} | {} | {}] {} ({}) — {} [锚点: {}]'.format(
+        preview.append('{}. [{} | {} | {}] {} ({}) — {} [锚点: {}]'.format(
             r['rank'],r['tier'],r['composite_score'],r['confidence'],safe(r['metadata']['title'])[:60],
             r['metadata']['year'] or '未知',safe(r['reason'])[:60],(spot+' '+quote).strip() or '无'))
     hard=[r for r in rows if r['hard_exclusion']]
     metas=[(r,cf) for r in rows for cf in r['metadata_vs_text_conflicts']]
     disagreements=[r for r in rows if r['opinions']]
+    footer=[]
     if hard or metas or disagreements:
         parts=['硬排除 {} 条'.format(len(hard))]
         parts+=[r['canonical_id']+' '+safe(r['hard_exclusion'])[:30] for r in hard[:2]]
@@ -325,22 +329,36 @@ def make_brief(a):
             first=disagreements[0]
             settled='已裁定' if clean(first['conflict_resolution'].get('annotator_disagreement')) else '待裁定'
             parts.append('评审分歧 {} 条（{} {}）'.format(len(disagreements),first['canonical_id'],settled))
-        lines.append('拦截: '+'；'.join(parts))
+        footer.append('拦截: '+'；'.join(parts))
     else:
-        lines.append('拦截: 未检出硬排除/错标/分歧')
-    lines.append('敏感性: '+sensitivity_line(a))
+        footer.append('拦截: 未检出硬排除/错标/分歧')
+    footer.append('敏感性: '+sensitivity_line(a))
     tail=[]
     if a['blocking_issues']:
         tail.append('阻断 {} 项: {}'.format(len(a['blocking_issues']),safe(a['blocking_issues'][0])[:60]))
     tail+=[q['canonical_id']+' '+safe(q['question'])[:40] for q in a['human_review_queue'][:3]]
-    lines.append('待核查: '+('；'.join(tail) if tail else '无'))
-    lines.append('产物: result.json / screening_report.md / ranked_candidates.csv / screening_audit.json / dedup_and_conflicts.json / final_reply_brief.md')
-    text=''
-    for line in lines:
-        if len(text)+len(line)+1>1400:
+    footer.append('待核查: '+('；'.join(tail) if tail else '无'))
+    footer.append('产物: result.json / screening_report.md / ranked_candidates.csv / screening_audit.json / dedup_and_conflicts.json / final_reply_brief.md')
+    budget=1400-sum(len(line)+1 for line in head+footer)
+    selected=[]
+    used=0
+    for line in preview:
+        note='... 其余 {} 条 Top-k 候选见 screening_report.md'.format(top_n-len(selected))
+        reserve=(len(note)+1 if top_n>len(selected)+1 else 0)
+        if used+len(line)+1+reserve>budget:
             break
-        text+=line+'\n'
-    return text
+        selected.append(line)
+        used+=len(line)+1
+    if top_n>len(selected):
+        note='... 其余 {} 条 Top-k 候选见 screening_report.md'.format(top_n-len(selected))
+        if used+len(note)+1<=budget:
+            selected.append(note)
+    lines=head+selected+footer
+    text='\n'.join(lines)+'\n'
+    if len(text)>1400:
+        head[1]=head[1][:60]
+        text='\n'.join(head+selected+footer)+'\n'
+    return text[:1400]
 
 
 def render(a,inv,projection):

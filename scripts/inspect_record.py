@@ -4,6 +4,26 @@ sys.dont_write_bytecode=True
 from lib_common import *
 
 
+def emit_text(text,offset,max_chars,flag):
+    offset=max(0,offset)
+    max_chars=max(120,int(max_chars))
+    if offset>=len(text):
+        return
+    if len(text)-offset<=max_chars:
+        sys.stdout.write(text[offset:])
+        return
+    worst_hint='[truncated; next: {} --offset {} --max-chars {}]'.format(flag,len(text),max_chars)
+    take=max(1,max_chars-len(worst_hint)-1)
+    end=min(len(text),offset+take)
+    if end<len(text):
+        nl=text.rfind('\n',offset+1,end+1)
+        if nl>offset and (nl-offset)>=max(1,take//2):
+            end=nl+1
+    hint='[truncated; next: {} --offset {} --max-chars {}]'.format(flag,end,max_chars)
+    out=text[offset:end].rstrip('\n')+'\n'+hint
+    sys.stdout.write(out[:max_chars])
+
+
 def emit_paged(head,lines,offset,limit,max_chars,flag):
     remaining=lines[offset:]
     selected=remaining[:limit] if limit else remaining
@@ -16,6 +36,11 @@ def emit_paged(head,lines,offset,limit,max_chars,flag):
             break
         out+=line
         printed+=1
+    if printed==0 and selected:
+        avail=max(0,budget-len(out))
+        if avail>0:
+            out+=selected[0][:avail]
+        printed=1
     if printed<len(selected) or len(remaining)>len(selected):
         hint='[truncated; next: {} --offset {} --max-chars {}]'.format(flag,offset+printed,max_chars)
         out+='\n'+hint
@@ -47,16 +72,8 @@ def packet(a):
         sys.stdout.write('missing '+path.name+'\n')
         return
     text=path.read_text(encoding='utf8')
-    offset=max(0,a.offset)
     flag='--packet' if name=='screening_packet.md' else '--packet '+path.name
-    take=a.max_chars
-    if offset+take<len(text):
-        hint='[truncated; next: {} --offset {} --max-chars {}]'.format(flag,offset+take-100,a.max_chars)
-        take=a.max_chars-len(hint)-1
-        hint='[truncated; next: {} --offset {} --max-chars {}]'.format(flag,offset+take,a.max_chars)
-        sys.stdout.write((text[offset:offset+take]+'\n'+hint)[:a.max_chars])
-    else:
-        sys.stdout.write(text[offset:offset+take])
+    emit_text(text,a.offset,a.max_chars,flag)
 
 
 def main():
@@ -83,6 +100,8 @@ def main():
                               '--id '+a.id if a.id else '',
                               '--raw-id '+a.raw_id if a.raw_id else '',
                               '--cluster '+a.cluster if a.cluster else '',
+                              '--page '+str(a.page) if a.page else '',
+                              '--limit '+str(a.limit) if a.limit else '',
                               '--search "'+a.search+'"' if a.search else '',
                               '--regex "'+a.regex+'"' if a.regex else '') if v) or '--summary'
     blocks=[]
@@ -108,7 +127,9 @@ def main():
                 s+=dump(item['opinions']+item['metadata_vs_text_conflicts'])+'\n'
             s+='\n'.join(lines)+'\n'
             blocks.append(s)
-    emit_paged('',blocks,max(0,a.offset),a.limit,a.max_chars,flag)
+    if a.limit:
+        blocks=blocks[:a.limit]
+    emit_text(''.join(blocks),a.offset,a.max_chars,flag)
 
 
 if __name__=='__main__':

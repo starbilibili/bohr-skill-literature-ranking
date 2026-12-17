@@ -7,7 +7,7 @@ from lib_common import *
 LABELS={'core_evidence':'include','method_reference':'include','background_context':'include',
         'needs_human_review':'maybe','excluded_noise':'exclude'}
 QUALITY=('missing_abstract','unreadable','scanned_no_text','damaged_pdf','encrypted_pdf','garbled_pdf')
-PLACEHOLDER_RE=re.compile(r'^\s*(?:todo|tbd|placeholder|待填|待补充|待完善|占位符?|替换为规范\s*id|n/?a)\s*$|(?:\b(?:todo|tbd|placeholder)\b|待填|替换为规范\s*id)',re.I)
+PLACEHOLDER_RE=re.compile(r'^\s*(?i:todo|tbd|placeholder|待填|待补充|待完善|占位符|替换为规范\s*id|n/?a)\s*$|\b(?:TODO|TBD|(?i:placeholder))\b|待填|(?i:替换为规范\s*id)')
 
 
 def number(v,upper=1):
@@ -25,7 +25,7 @@ def locate(r,anchor):
     q=clean(anchor.get('quote'))
     if not q:
         return
-    field=clean(anchor.get('field')).casefold()
+    field=re.sub(r'[\s-]+','_',clean(anchor.get('field')).casefold())
     apath=clean(anchor.get('path')).removeprefix('/input/').removeprefix('./')
     if field and field not in ('abstract','text','body'):
         from ingest_and_dedup import FIELDS
@@ -34,9 +34,9 @@ def locate(r,anchor):
         candidates=next((keys for keys in alias_groups.values() if field in keys),None)
         if candidates is not None and (not apath or apath==r['location']):
             matches=[(key,value) for key,value in r['original'].items()
-                     if key.casefold() in candidates and normalize_text(q)==normalize_text(value)]
+                     if re.sub(r'[\s-]+','_',key.strip().casefold()) in candidates and normalize_text(q)==normalize_text(value)]
             if matches:
-                key,value=next(((k,v) for k,v in matches if k.casefold()==field),matches[0])
+                key,value=next(((k,v) for k,v in matches if re.sub(r'[\s-]+','_',k.strip().casefold())==field),matches[0])
                 return dict(source_id=r['raw_id'],path=r['location'],entry=r['entry'],quote=q,field=key)
         return
     # Gate 3 replays resolved spans with both endpoints. A page alone scopes the search to that page.

@@ -1,6 +1,6 @@
 ---
 name: literature-screening-ranking
-description: Screens and ranks every record in a supplied literature snapshot against a research question using Python 3.9+ stdlib over read-only /input, writing /app/work and /app/output per case.json output_contract while loading guides and schemas from the skill directory (文献筛选、去重聚类、冲突裁定与可解释排序). Use when tasks require paper triage, preprint-to-VoR deduplication, quote-verified priorities, or sensitivity checks. Do not use for live database search, full-text translation, plotting, or human review attestation.
+description: "Screens and ranks every record in a supplied literature snapshot against a research question using Python 3.9+ stdlib over read-only /input, writing /app/work and /app/output per case.json output_contract while loading guides and schemas from the skill directory (文献筛选、去重聚类、冲突裁定与可解释排序). Use when tasks require paper triage, preprint-to-VoR deduplication, quote-verified priorities, or sensitivity checks. Do not use for live database search, full-text translation, plotting, or human review attestation."
 ---
 
 # 有限快照文献筛选与排序
@@ -27,7 +27,6 @@ I="${INPUT_DIR:-/input}"; C="$I/case.json"; W="${WORK_DIR:-/app/work}"; O="${OUT
 mkdir -p "$W" "$O"
 python3 -B "$S/scripts/ingest_and_dedup.py" --input "$I" --case "$C" --task "$I/task.md" --work "$W" --output "$O" --emit-skeleton
 python3 -B "$S/scripts/inspect_record.py" --work "$W" --summary --max-chars 3500
-python3 -B "$S/scripts/inspect_record.py" --work "$W" --conflicts --max-chars 3500
 ```
 
 盘点写出 $W/corpus_inventory.json、空值骨架 $W/judgments_skeleton.json、
@@ -41,8 +40,8 @@ python3 -B "$S/scripts/inspect_record.py" --work "$W" --conflicts --max-chars 35
 
 ### 按需精查
 
-把 <CANON_ID>、<RAW_ID>、<CLUSTER_ID>、<检索词> 替换为 packet/summary 中的真实值后再执行；
-page 从 1 起，指提取页。导出行号相对条目文本，另用 entry 定位条目。
+单轮按需仅选下面 **1 条**执行（勿同一 shell 串联多条大输出），并将 `<CANON_ID>`、`<RAW_ID>`、`<CLUSTER_ID>`、`<检索词>` 替换为 packet/summary 中的真实值；
+Step 1 后若检出冲突，优先单独运行 `--conflicts`；page 从 1 起，指提取页。导出行号相对条目文本，另用 entry 定位条目。
 
 ```sh
 export PYTHONDONTWRITEBYTECODE=1
@@ -50,6 +49,7 @@ S="${SKILL_DIR:-/skills/weekly-skill}"; [ -d "$S/scripts" ] || S="$(pwd)"
 [ -d "$S/scripts" ] || { echo "Invalid SKILL_DIR: $S" >&2; exit 2; }
 I="${INPUT_DIR:-/input}"; C="$I/case.json"; W="${WORK_DIR:-/app/work}"; O="${OUTPUT_DIR:-/app/output}"
 mkdir -p "$W" "$O"
+python3 -B "$S/scripts/inspect_record.py" --work "$W" --conflicts --max-chars 3500
 python3 -B "$S/scripts/inspect_record.py" --work "$W" --id <CANON_ID> --max-chars 3500
 python3 -B "$S/scripts/inspect_record.py" --work "$W" --raw-id <RAW_ID> --page 2 --max-chars 3500
 python3 -B "$S/scripts/inspect_record.py" --work "$W" --cluster <CLUSTER_ID> --max-chars 3500
